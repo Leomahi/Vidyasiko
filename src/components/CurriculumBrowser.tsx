@@ -1,17 +1,28 @@
 import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { ArrowLeft, BookOpen, Gamepad2, HelpCircle } from "lucide-react";
+import { motion } from "framer-motion";
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookOpen,
+  Check,
+  Gamepad2,
+  HelpCircle,
+  Lightbulb,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   CURRICULUM_SUBJECTS,
   CurriculumSubject,
-  CurriculumSubjectId,
   Chapter,
   Topic,
   getChaptersFor,
 } from "@/lib/curriculum";
 import { Grade, QuizQuestion } from "@/lib/data";
 import { Language } from "@/lib/translations";
+import {
+  getCurriculumCopy,
+  getCurriculumText,
+} from "@/lib/curriculumLocales";
 import QuizGame from "@/components/QuizGame";
 import OriginalGameShell from "@/games/engine/OriginalGameShell";
 
@@ -26,6 +37,12 @@ interface Props {
 
 type Mode = "browse" | "quiz" | "game";
 
+function formatCopy(template: string, values: Record<string, string | number>) {
+  return template.replace(/\{(\w+)\}/g, (match, key: string) =>
+    values[key] === undefined ? match : String(values[key]),
+  );
+}
+
 export default function CurriculumBrowser({
   grade,
   language,
@@ -38,17 +55,29 @@ export default function CurriculumBrowser({
   const [chapter, setChapter] = useState<Chapter | null>(null);
   const [topic, setTopic] = useState<Topic | null>(null);
   const [mode, setMode] = useState<Mode>("browse");
+  const [showRecallAnswer, setShowRecallAnswer] = useState(false);
+  const copy = getCurriculumCopy(language);
+  const localized = (key: string, fallback: string) =>
+    getCurriculumText(key, language, fallback);
+  const subjectName = (item: CurriculumSubject) =>
+    localized(`subject:${item.id}`, item.name);
+  const chapterName = (item: Chapter) =>
+    localized(`chapter:${item.id}`, item.name);
+  const topicName = (item: Topic) =>
+    localized(`topic:${item.id}:name`, item.name);
+  const topicConcept = (item: Topic) =>
+    localized(`topic:${item.id}:concept`, item.concept);
 
-  // ---- Quiz view ----
   if (mode === "quiz" && subject && topic) {
-    const pool = quizQuestions.filter((q) => q.subject === subject.quizSubjectId);
+    const pool = quizQuestions.filter((question) => question.subject === subject.quizSubjectId);
     const questions = pool.length ? pool : quizQuestions;
+
     return (
-      <div className="min-h-screen p-4 md:p-8">
+      <div className="min-h-screen px-4 py-6 md:px-8 md:py-8">
         <QuizGame
           questions={questions}
           language={language}
-          subjectName={`${subject.name} · ${topic.name}`}
+          subjectName={`${subjectName(subject)} · ${topicName(topic)}`}
           onBack={() => setMode("browse")}
           onComplete={(xp, correct) => {
             onQuizComplete(xp, correct, subject.quizSubjectId);
@@ -59,11 +88,10 @@ export default function CurriculumBrowser({
     );
   }
 
-  // ---- Game view ----
   if (mode === "game" && subject && topic) {
     return (
       <OriginalGameShell
-        title={`${subject.name} · ${topic.name}`}
+        title={`${subjectName(subject)} · ${topicName(topic)}`}
         emoji={subject.icon}
         subject={subject.gameSubject}
         grade={grade}
@@ -76,128 +104,146 @@ export default function CurriculumBrowser({
     );
   }
 
-  // ---- Topic detail ----
   if (subject && chapter && topic) {
+    const title = topicName(topic);
+    const concept = topicConcept(topic);
+
     return (
-      <div className="max-w-3xl mx-auto p-4 md:p-8">
-        <Button variant="ghost" onClick={() => setTopic(null)} className="rounded-full mb-4">
-          <ArrowLeft className="w-5 h-5 mr-1" /> Back to topics
-        </Button>
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="bg-gradient-to-br from-card to-muted/40 border rounded-3xl p-6 md:p-8"
+      <div className="mx-auto w-full max-w-5xl px-4 py-5 md:px-8 md:py-8">
+        <Button
+          variant="ghost"
+          onClick={() => {
+            setTopic(null);
+            setShowRecallAnswer(false);
+          }}
+          className="mb-6 -ml-3"
         >
-          <div className="flex items-center gap-3 mb-2">
-            <span className="text-3xl">{subject.icon}</span>
-            <div>
-              <p className="text-xs uppercase tracking-wide text-muted-foreground">
-                {subject.name} · {chapter.name}
-              </p>
-              <h2 className="text-2xl md:text-3xl font-bold">{topic.name}</h2>
+          <ArrowLeft aria-hidden="true" />
+          {copy.backToTopics}
+        </Button>
+
+        <header className="mb-8 flex items-start gap-4 border-b border-border pb-6">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-md bg-muted text-2xl" aria-hidden="true">
+            {subject.icon}
+          </span>
+          <div className="min-w-0">
+            <p className="mb-1 text-sm text-muted-foreground">
+              {subjectName(subject)} · {chapterName(chapter)} · {formatCopy(copy.gradeLabel, { grade })}
+            </p>
+            <h1 className="break-words text-2xl font-bold leading-tight md:text-3xl">{title}</h1>
+          </div>
+        </header>
+
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_17rem]">
+          <section aria-labelledby="lesson-heading">
+            <div className="flex items-start gap-3">
+              <BookOpen className="mt-1 size-5 shrink-0 text-primary" aria-hidden="true" />
+              <div className="min-w-0">
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  {copy.lessonLabel}
+                </p>
+                <h2 id="lesson-heading" className="sr-only">{title}</h2>
+                <p className="text-base leading-8 text-foreground md:text-lg">{concept}</p>
+              </div>
             </div>
-          </div>
 
-          <div className="mt-6 flex items-start gap-3">
-            <BookOpen className="w-5 h-5 mt-1 text-primary shrink-0" />
-            <p className="text-base leading-relaxed text-foreground/90">{topic.concept}</p>
-          </div>
+            <div className="mt-8 border-t border-border pt-5">
+              <div className="flex items-center gap-2">
+                <Lightbulb className="size-4 text-secondary" aria-hidden="true" />
+                <h2 className="font-semibold">{copy.recallTitle}</h2>
+              </div>
+              <p className="mt-2 text-sm text-muted-foreground">{copy.recallPrompt}</p>
+              <Button
+                variant="outline"
+                onClick={() => setShowRecallAnswer((visible) => !visible)}
+                aria-expanded={showRecallAnswer}
+                className="mt-4"
+              >
+                <Check aria-hidden="true" />
+                {showRecallAnswer ? copy.hideAnswer : copy.showAnswer}
+              </Button>
+              {showRecallAnswer && (
+                <p className="mt-4 border-l-2 border-primary pl-4 text-sm leading-7 text-foreground">
+                  <span className="mb-1 block font-semibold">{copy.answerLabel}</span>
+                  {concept}
+                </p>
+              )}
+            </div>
+          </section>
 
-          <div className="grid sm:grid-cols-2 gap-3 mt-8">
-            <Button
-              onClick={() => setMode("quiz")}
-              className="rounded-2xl h-14 text-base gap-2 bg-gradient-to-r from-primary to-accent text-primary-foreground"
-            >
-              <HelpCircle className="w-5 h-5" /> Take Quiz
-            </Button>
-            <Button
-              onClick={() => setMode("game")}
-              variant="secondary"
-              className="rounded-2xl h-14 text-base gap-2"
-            >
-              <Gamepad2 className="w-5 h-5" /> Play Game
-            </Button>
-          </div>
-        </motion.div>
+          <aside className="border-t border-border pt-5 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              {formatCopy(copy.gradeLabel, { grade })}
+            </p>
+            <div className="mt-4 grid gap-3">
+              <Button onClick={() => setMode("quiz")} className="w-full justify-start">
+                <HelpCircle aria-hidden="true" />
+                {copy.takeQuiz}
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => setMode("game")}
+                className="w-full justify-start"
+              >
+                <Gamepad2 aria-hidden="true" />
+                {copy.playGame}
+              </Button>
+            </div>
+          </aside>
+        </div>
       </div>
     );
   }
 
-  // ---- Chapter → topic list ----
   if (subject && chapter) {
     return (
-      <div className="max-w-3xl mx-auto p-4 md:p-8">
-        <Button variant="ghost" onClick={() => setChapter(null)} className="rounded-full mb-4">
-          <ArrowLeft className="w-5 h-5 mr-1" /> Back to chapters
+      <div className="mx-auto w-full max-w-5xl px-4 py-5 md:px-8 md:py-8">
+        <Button variant="ghost" onClick={() => setChapter(null)} className="mb-6 -ml-3">
+          <ArrowLeft aria-hidden="true" />
+          {copy.backToChapters}
         </Button>
-        <div className="flex items-center gap-3 mb-6">
-          <span className="text-3xl">{subject.icon}</span>
-          <div>
-            <p className="text-xs uppercase tracking-wide text-muted-foreground">
-              {subject.name} · Grade {grade}
+        <header className="mb-6 flex items-start gap-4 border-b border-border pb-5">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-md bg-muted text-2xl" aria-hidden="true">
+            {subject.icon}
+          </span>
+          <div className="min-w-0">
+            <p className="mb-1 text-sm text-muted-foreground">
+              {subjectName(subject)} · {formatCopy(copy.gradeLabel, { grade })}
             </p>
-            <h2 className="text-2xl font-bold">{chapter.name}</h2>
+            <h1 className="break-words text-2xl font-bold leading-tight md:text-3xl">
+              {chapterName(chapter)}
+            </h1>
           </div>
-        </div>
-        <div className="grid gap-3">
-          {chapter.topics.map((tp, i) => (
-            <motion.button
-              key={tp.id}
-              initial={{ opacity: 0, x: -10 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: i * 0.05 }}
-              whileHover={{ scale: 1.01 }}
-              whileTap={{ scale: 0.99 }}
-              onClick={() => setTopic(tp)}
-              className="text-left p-4 rounded-2xl border-2 border-border bg-card hover:border-primary hover:bg-primary/5 transition-colors"
-            >
-              <p className="font-semibold text-lg">{tp.name}</p>
-              <p className="text-sm text-muted-foreground line-clamp-2 mt-1">{tp.concept}</p>
-            </motion.button>
-          ))}
-        </div>
-      </div>
-    );
-  }
+        </header>
 
-  // ---- Subject → chapter list ----
-  if (subject) {
-    const chapters = getChaptersFor(subject.id, grade);
-    return (
-      <div className="max-w-3xl mx-auto p-4 md:p-8">
-        <Button variant="ghost" onClick={() => setSubject(null)} className="rounded-full mb-4">
-          <ArrowLeft className="w-5 h-5 mr-1" /> Back to subjects
-        </Button>
-        <div className="flex items-center gap-3 mb-6">
-          <span className="text-4xl">{subject.icon}</span>
-          <div>
-            <p className="text-xs uppercase tracking-wide text-muted-foreground">Grade {grade}</p>
-            <h2 className="text-3xl font-bold">{subject.name}</h2>
-          </div>
-        </div>
-        {chapters.length === 0 ? (
-          <p className="text-muted-foreground">No chapters yet for this grade.</p>
+        {chapter.topics.length === 0 ? (
+          <p className="py-8 text-muted-foreground">{copy.emptyTopics}</p>
         ) : (
-          <div className="grid gap-3">
-            {chapters.map((c, i) => (
-              <motion.button
-                key={c.id}
-                initial={{ opacity: 0, y: 8 }}
+          <div className="divide-y divide-border border-y border-border">
+            {chapter.topics.map((item, index) => (
+              <motion.div
+                key={item.id}
+                initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.05 }}
-                whileHover={{ scale: 1.01 }}
-                whileTap={{ scale: 0.99 }}
-                onClick={() => setChapter(c)}
-                className={`text-left p-5 rounded-2xl border bg-gradient-to-br ${subject.color} hover:shadow-md transition-shadow`}
+                transition={{ delay: index * 0.035 }}
               >
-                <p className="text-xs uppercase tracking-wide text-muted-foreground">
-                  Chapter {i + 1}
-                </p>
-                <p className="font-bold text-lg mt-1">{c.name}</p>
-                <p className="text-xs text-muted-foreground mt-2">
-                  {c.topics.length} topics · lesson + quiz + game
-                </p>
-              </motion.button>
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    setTopic(item);
+                    setShowRecallAnswer(false);
+                  }}
+                  className="h-auto w-full justify-between gap-4 rounded-none px-3 py-4 text-left whitespace-normal"
+                >
+                  <span className="min-w-0">
+                    <span className="block break-words text-base font-semibold">{topicName(item)}</span>
+                    <span className="mt-1 block line-clamp-2 text-sm font-normal leading-6 text-muted-foreground">
+                      {topicConcept(item)}
+                    </span>
+                  </span>
+                  <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+                </Button>
+              </motion.div>
             ))}
           </div>
         )}
@@ -205,46 +251,125 @@ export default function CurriculumBrowser({
     );
   }
 
-  // ---- Subject picker (root) ----
-  return (
-    <div className="max-w-4xl mx-auto p-4 md:p-8">
-      <div className="flex items-center gap-3 mb-6">
-        <Button variant="ghost" onClick={onBack} className="rounded-full">
-          <ArrowLeft className="w-5 h-5 mr-1" /> Back
-        </Button>
-        <div>
-          <h2 className="text-2xl md:text-3xl font-bold">📚 Learn by Topic</h2>
-          <p className="text-sm text-muted-foreground">
-            Grade {grade} · Pick a subject, chapter, then topic
-          </p>
-        </div>
-      </div>
+  if (subject) {
+    const chapters = getChaptersFor(subject.id, grade);
 
-      <AnimatePresence>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {CURRICULUM_SUBJECTS.map((s, i) => {
-            const count = getChaptersFor(s.id, grade).length;
-            return (
-              <motion.button
-                key={s.id}
-                initial={{ opacity: 0, y: 12 }}
+    return (
+      <div className="mx-auto w-full max-w-5xl px-4 py-5 md:px-8 md:py-8">
+        <Button variant="ghost" onClick={() => setSubject(null)} className="mb-6 -ml-3">
+          <ArrowLeft aria-hidden="true" />
+          {copy.backToSubjects}
+        </Button>
+        <header className="mb-6 flex items-start gap-4 border-b border-border pb-5">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-md bg-muted text-2xl" aria-hidden="true">
+            {subject.icon}
+          </span>
+          <div className="min-w-0">
+            <p className="mb-1 text-sm text-muted-foreground">
+              {formatCopy(copy.gradeLabel, { grade })}
+            </p>
+            <h1 className="break-words text-2xl font-bold leading-tight md:text-3xl">
+              {subjectName(subject)}
+            </h1>
+          </div>
+        </header>
+
+        {chapters.length === 0 ? (
+          <p className="py-8 text-muted-foreground">{copy.noChapters}</p>
+        ) : (
+          <div className="divide-y divide-border border-y border-border">
+            {chapters.map((item, index) => (
+              <motion.div
+                key={item.id}
+                initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.05 }}
-                whileHover={{ scale: 1.03, y: -3 }}
-                whileTap={{ scale: 0.97 }}
-                onClick={() => setSubject(s)}
-                className={`text-left rounded-3xl p-6 border bg-gradient-to-br ${s.color} hover:shadow-lg transition-shadow`}
+                transition={{ delay: index * 0.035 }}
               >
-                <div className="text-4xl mb-2">{s.icon}</div>
-                <p className="font-bold text-lg">{s.name}</p>
-                <p className="text-xs text-muted-foreground mt-1">
-                  {count} chapters for Grade {grade}
-                </p>
-              </motion.button>
+                <Button
+                  variant="ghost"
+                  onClick={() => setChapter(item)}
+                  className="h-auto w-full justify-between gap-4 rounded-none px-3 py-4 text-left whitespace-normal"
+                >
+                  <span className="min-w-0">
+                    <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                      {formatCopy(copy.chapterLabel, { number: index + 1 })}
+                    </span>
+                    <span className="block break-words text-base font-semibold">{chapterName(item)}</span>
+                    <span className="mt-1 block text-sm font-normal text-muted-foreground">
+                      {formatCopy(copy.topicCount, { count: item.topics.length })}
+                    </span>
+                  </span>
+                  <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+                </Button>
+              </motion.div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto w-full max-w-5xl px-4 py-5 md:px-8 md:py-8">
+      <header className="mb-6 flex flex-wrap items-start justify-between gap-4 border-b border-border pb-5">
+        <div className="flex min-w-0 items-start gap-3">
+          <Button variant="ghost" onClick={onBack} className="-ml-3 shrink-0">
+            <ArrowLeft aria-hidden="true" />
+            {copy.back}
+          </Button>
+          <div className="min-w-0">
+            <h1 className="break-words text-2xl font-bold leading-tight md:text-3xl">
+              {copy.pageTitle}
+            </h1>
+            <p className="mt-2 text-sm text-muted-foreground">
+              {formatCopy(copy.pageSubtitle, { grade })}
+            </p>
+          </div>
+        </div>
+        <span className="shrink-0 rounded-md bg-muted px-3 py-2 text-sm font-semibold">
+          {formatCopy(copy.gradeLabel, { grade })}
+        </span>
+      </header>
+
+      <section aria-labelledby="subject-picker-heading">
+        <h2 id="subject-picker-heading" className="mb-3 text-sm font-semibold">
+          {copy.chooseSubject}
+        </h2>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {CURRICULUM_SUBJECTS.map((item, index) => {
+            const count = getChaptersFor(item.id, grade).length;
+
+            return (
+              <motion.div
+                key={item.id}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: index * 0.04 }}
+              >
+                <Button
+                  variant="outline"
+                  onClick={() => setSubject(item)}
+                  className="h-full min-h-28 w-full justify-start rounded-md px-4 py-4 text-left whitespace-normal"
+                >
+                  <span className="flex min-w-0 items-start gap-3">
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-muted text-xl" aria-hidden="true">
+                      {item.icon}
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block break-words text-base font-semibold leading-6">
+                        {subjectName(item)}
+                      </span>
+                      <span className="mt-1 block text-sm font-normal text-muted-foreground">
+                        {formatCopy(copy.subjectCount, { count, grade })}
+                      </span>
+                    </span>
+                  </span>
+                </Button>
+              </motion.div>
             );
           })}
         </div>
-      </AnimatePresence>
+      </section>
     </div>
   );
 }
