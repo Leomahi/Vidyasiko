@@ -225,6 +225,7 @@ export default function Index() {
         <CurriculumBrowser
           grade={userGrade}
           language={language}
+          onLanguageChange={setLanguage}
           quizQuestions={quizQuestions}
           onBack={() => setView("dashboard")}
           onQuizComplete={(xp, correct, subjectId) => {

@@ -10,6 +10,7 @@ import {
   Lightbulb,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import LanguageSelector from "@/components/LanguageSelector";
 import {
   CURRICULUM_SUBJECTS,
   CurriculumSubject,
@@ -29,6 +30,7 @@ import OriginalGameShell from "@/games/engine/OriginalGameShell";
 interface Props {
   grade: Grade;
   language: Language;
+  onLanguageChange: (language: Language) => void;
   quizQuestions: QuizQuestion[];
   onBack: () => void;
   onQuizComplete: (xpEarned: number, correctCount: number, subjectId: string) => void;
@@ -46,6 +48,7 @@ function formatCopy(template: string, values: Record<string, string | number>) {
 export default function CurriculumBrowser({
   grade,
   language,
+  onLanguageChange,
   quizQuestions,
   onBack,
   onQuizComplete,
@@ -110,17 +113,20 @@ export default function CurriculumBrowser({
 
     return (
       <div className="mx-auto w-full max-w-5xl px-4 py-5 md:px-8 md:py-8">
-        <Button
-          variant="ghost"
-          onClick={() => {
-            setTopic(null);
-            setShowRecallAnswer(false);
-          }}
-          className="mb-6 -ml-3"
-        >
-          <ArrowLeft aria-hidden="true" />
-          {copy.backToTopics}
-        </Button>
+        <div className="mb-6 flex items-center justify-between gap-3">
+          <Button
+            variant="ghost"
+            onClick={() => {
+              setTopic(null);
+              setShowRecallAnswer(false);
+            }}
+            className="-ml-3"
+          >
+            <ArrowLeft aria-hidden="true" />
+            {copy.backToTopics}
+          </Button>
+          <LanguageSelector language={language} onChange={onLanguageChange} />
+        </div>
 
         <header className="mb-8 flex items-start gap-4 border-b border-border pb-6">
           <span className="flex size-12 shrink-0 items-center justify-center rounded-md bg-muted text-2xl" aria-hidden="true">
@@ -198,10 +204,13 @@ export default function CurriculumBrowser({
   if (subject && chapter) {
     return (
       <div className="mx-auto w-full max-w-5xl px-4 py-5 md:px-8 md:py-8">
-        <Button variant="ghost" onClick={() => setChapter(null)} className="mb-6 -ml-3">
-          <ArrowLeft aria-hidden="true" />
-          {copy.backToChapters}
-        </Button>
+        <div className="mb-6 flex items-center justify-between gap-3">
+          <Button variant="ghost" onClick={() => setChapter(null)} className="-ml-3">
+            <ArrowLeft aria-hidden="true" />
+            {copy.backToChapters}
+          </Button>
+          <LanguageSelector language={language} onChange={onLanguageChange} />
+        </div>
         <header className="mb-6 flex items-start gap-4 border-b border-border pb-5">
           <span className="flex size-12 shrink-0 items-center justify-center rounded-md bg-muted text-2xl" aria-hidden="true">
             {subject.icon}
@@ -256,10 +265,13 @@ export default function CurriculumBrowser({
 
     return (
       <div className="mx-auto w-full max-w-5xl px-4 py-5 md:px-8 md:py-8">
-        <Button variant="ghost" onClick={() => setSubject(null)} className="mb-6 -ml-3">
-          <ArrowLeft aria-hidden="true" />
-          {copy.backToSubjects}
-        </Button>
+        <div className="mb-6 flex items-center justify-between gap-3">
+          <Button variant="ghost" onClick={() => setSubject(null)} className="-ml-3">
+            <ArrowLeft aria-hidden="true" />
+            {copy.backToSubjects}
+          </Button>
+          <LanguageSelector language={language} onChange={onLanguageChange} />
+        </div>
         <header className="mb-6 flex items-start gap-4 border-b border-border pb-5">
           <span className="flex size-12 shrink-0 items-center justify-center rounded-md bg-muted text-2xl" aria-hidden="true">
             {subject.icon}
@@ -326,9 +338,12 @@ export default function CurriculumBrowser({
             </p>
           </div>
         </div>
-        <span className="shrink-0 rounded-md bg-muted px-3 py-2 text-sm font-semibold">
-          {formatCopy(copy.gradeLabel, { grade })}
-        </span>
+        <div className="flex shrink-0 items-center gap-2">
+          <LanguageSelector language={language} onChange={onLanguageChange} />
+          <span className="rounded-md bg-muted px-3 py-2 text-sm font-semibold">
+            {formatCopy(copy.gradeLabel, { grade })}
+          </span>
+        </div>
       </header>
 
       <section aria-labelledby="subject-picker-heading">
