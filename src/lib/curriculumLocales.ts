@@ -1030,7 +1030,7 @@ export const curriculumLocaleText: Record<NonEnglishLanguage, Record<string, str
     "ui:topicCount": "{count} தலைப்புகள்",
     "ui:noChapters": "இந்த தரத்திற்கான அத்தியாயங்கள் எதுவும் இதுவரை கிடைக்கவில்லை.",
     "ui:lessonLabel": "கருத்து பாடம்",
-    "ui:recallTitle": "விரைவான நினைவு",
+    "ui:recallTitle": "சிந்தித்து பாருங்கள்",
     "ui:recallPrompt": "முக்கிய யோசனையை உங்கள் சொந்த வார்த்தைகளில் விளக்க முடியுமா?",
     "ui:showAnswer": "முக்கிய யோசனையை வெளிப்படுத்துங்கள்",
     "ui:hideAnswer": "முக்கிய யோசனையை மறை",

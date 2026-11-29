@@ -112,7 +112,7 @@ export default function CurriculumBrowser({
     const concept = topicConcept(topic);
 
     return (
-      <div className="mx-auto w-full max-w-5xl px-4 py-5 md:px-8 md:py-8">
+      <div className="mx-auto w-full max-w-5xl px-4 py-5 pb-24 md:px-8 md:py-8">
         <div className="mb-6 flex items-center justify-between gap-3">
           <Button
             variant="ghost"
@@ -140,8 +140,8 @@ export default function CurriculumBrowser({
           </div>
         </header>
 
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_17rem]">
-          <section aria-labelledby="lesson-heading">
+        <div className="grid min-w-0 gap-8 lg:grid-cols-[minmax(0,1fr)_17rem]">
+          <section className="min-w-0" aria-labelledby="lesson-heading">
             <div className="flex items-start gap-3">
               <BookOpen className="mt-1 size-5 shrink-0 text-primary" aria-hidden="true" />
               <div className="min-w-0">
@@ -163,13 +163,13 @@ export default function CurriculumBrowser({
                 variant="outline"
                 onClick={() => setShowRecallAnswer((visible) => !visible)}
                 aria-expanded={showRecallAnswer}
-                className="mt-4"
+                className="mt-4 h-auto min-h-10 max-w-full whitespace-normal text-left"
               >
                 <Check aria-hidden="true" />
                 {showRecallAnswer ? copy.hideAnswer : copy.showAnswer}
               </Button>
               {showRecallAnswer && (
-                <p className="mt-4 border-l-2 border-primary pl-4 text-sm leading-7 text-foreground">
+                <p className="mt-4 border-l-2 border-primary pl-4 pr-16 text-sm leading-7 text-foreground lg:pr-0">
                   <span className="mb-1 block font-semibold">{copy.answerLabel}</span>
                   {concept}
                 </p>
@@ -177,7 +177,7 @@ export default function CurriculumBrowser({
             </div>
           </section>
 
-          <aside className="border-t border-border pt-5 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
+          <aside className="min-w-0 border-t border-border pr-16 pt-5 lg:border-l lg:border-t-0 lg:pl-6 lg:pr-0 lg:pt-0">
             <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               {formatCopy(copy.gradeLabel, { grade })}
             </p>
