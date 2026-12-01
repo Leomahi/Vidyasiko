@@ -3199,7 +3199,7 @@ export const curriculumCopy: Record<Language, CurriculumCopy> = {
   "topicCount": "{count} தலைப்புகள்",
   "noChapters": "இந்த தரத்திற்கான அத்தியாயங்கள் எதுவும் இதுவரை கிடைக்கவில்லை.",
   "lessonLabel": "கருத்து பாடம்",
-  "recallTitle": "விரைவான நினைவு",
+  "recallTitle": "சிந்தித்து பாருங்கள்",
   "recallPrompt": "முக்கிய யோசனையை உங்கள் சொந்த வார்த்தைகளில் விளக்க முடியுமா?",
   "showAnswer": "முக்கிய யோசனையை வெளிப்படுத்துங்கள்",
   "hideAnswer": "முக்கிய யோசனையை மறை",
